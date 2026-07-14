@@ -1,11 +1,13 @@
 #!/bin/bash
 
-# --- 0. ARIA2C VA BUILD TOOLS O'RNATISH ---
-if ! command -v aria2c &> /dev/null || ! command -v gcc &> /dev/null; then
-    echo "Zaruriy tizim paketlari o'rnatilmoqda..."
-    if command -v apt-get &> /dev/null; then
-        apt-get update && apt-get install -y aria2 build-essential python3-dev
-    fi
+# --- 0. TIZIM PAKETLARINI O'RNATISH ---
+echo "Zaruriy tizim paketlari o'rnatilmoqda..."
+if command -v apt-get &> /dev/null; then
+    apt-get update
+    # 1. Zaruriy yuklovchi va kompilyatsiya paketlari
+    apt-get install -y aria2 build-essential python3-dev
+    # 2. OpenCV va OpenGL uchun zarur grafik kutubxonalar (headless serverlar uchun shart!)
+    apt-get install -y libgl1 libglib2.0-0
 fi
 
 # --- 0.1 COMFYUI YANGILASH ---
@@ -32,9 +34,13 @@ cd /workspace/ComfyUI/custom_nodes/
 
 echo "=== Custom Node-larni yuklash boshlandi ==="
 
-# darkHUB Custom Node (GitHub Public Repo)
+# darkHUB Custom Node (GitHub Public/Private Repo)
 if [ ! -d "darkHUB" ]; then
-    git clone https://github.com/Cyber05CC/darkHUB-Motion-V2-client.git darkHUB
+    if [ -n "$GITHUB_TOKEN" ]; then
+        git clone https://${GITHUB_TOKEN}@github.com/Cyber05CC/darkHUB-Motion-V2-client.git darkHUB
+    else
+        git clone https://github.com/Cyber05CC/darkHUB-Motion-V2-client.git darkHUB
+    fi
 fi
 
 # Kijai's WanVideo Wrapper (Wan 2.1 va SCAIL-2 uchun)
@@ -109,6 +115,11 @@ if [ ! -f "$PIP_CMD" ]; then
     PIP_CMD="pip"
 fi
 
+PYTHON_CMD="/venv/main/bin/python"
+if [ ! -f "$PYTHON_CMD" ]; then
+    PYTHON_CMD="python"
+fi
+
 # ComfyUI-ning o'z requirements.txt faylini o'rnatish/yangilash (comfy-aimdo kabi ichki kutubxonalarni moslashtirish uchun)
 if [ -f "/workspace/ComfyUI/requirements.txt" ]; then
     echo "ComfyUI-ning asosiy kutubxonalarini yangilash..."
@@ -151,7 +162,7 @@ setup(
 EOF
 
     # Kompilyatsiya qilish
-    /venv/main/bin/python setup.py build_ext --inplace
+    $PYTHON_CMD setup.py build_ext --inplace
     
     # Asl kodlarni o'chirish (Mijoz ko'ra olmasligi uchun)
     if ls nodes*.so 1> /dev/null 2>&1; then
